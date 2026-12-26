@@ -28,6 +28,10 @@ func (n *Ntfy) Driver() string {
 }
 
 func (n *Ntfy) Send(ctx context.Context, msg *model.Message) error {
+	if msg == nil {
+		return fmt.Errorf("message is required")
+	}
+
 	publishURL, err := n.publishURL()
 	if err != nil {
 		return err

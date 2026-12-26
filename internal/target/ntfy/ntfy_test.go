@@ -76,6 +76,13 @@ func TestSendRequest(t *testing.T) {
 	}
 }
 
+func TestSendNilMessage(t *testing.T) {
+	n := New(&Config{URL: "https://ntfy.sh", Topic: "t", AuthType: AuthNone})
+	if err := n.Send(context.Background(), nil); err == nil {
+		t.Fatal("expected error")
+	}
+}
+
 func TestSendNilExtra(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)

@@ -14,6 +14,8 @@ func TestConfigValidate(t *testing.T) {
 		{name: "basic ok", cfg: Config{URL: base.URL, Topic: base.Topic, AuthType: AuthBasic, Username: "u", Password: "p"}, wantErr: false},
 		{name: "token ok", cfg: Config{URL: base.URL, Topic: base.Topic, AuthType: AuthToken, Token: "t"}, wantErr: false},
 		{name: "missing url", cfg: Config{Topic: base.Topic, AuthType: AuthNone}, wantErr: true},
+		{name: "bad scheme", cfg: Config{URL: "ftp://ntfy.sh", Topic: base.Topic, AuthType: AuthNone}, wantErr: true},
+		{name: "not a url", cfg: Config{URL: "not-a-url", Topic: base.Topic, AuthType: AuthNone}, wantErr: true},
 		{name: "missing topic", cfg: Config{URL: base.URL, AuthType: AuthNone}, wantErr: true},
 		{name: "empty auth", cfg: Config{URL: base.URL, Topic: base.Topic}, wantErr: true},
 		{name: "unknown auth", cfg: Config{URL: base.URL, Topic: base.Topic, AuthType: "hmac"}, wantErr: true},

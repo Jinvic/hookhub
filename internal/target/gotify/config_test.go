@@ -10,6 +10,8 @@ func TestConfigValidate(t *testing.T) {
 	}{
 		{name: "ok", cfg: Config{URL: "https://push.example", Token: "t"}, wantErr: false},
 		{name: "missing url", cfg: Config{Token: "t"}, wantErr: true},
+		{name: "bad scheme", cfg: Config{URL: "ftp://push.example", Token: "t"}, wantErr: true},
+		{name: "not a url", cfg: Config{URL: "not-a-url", Token: "t"}, wantErr: true},
 		{name: "missing token", cfg: Config{URL: "https://push.example"}, wantErr: true},
 		{name: "empty", cfg: Config{}, wantErr: true},
 	}
