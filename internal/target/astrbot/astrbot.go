@@ -5,12 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
 
 	"github.com/Jinvic/hookhub/internal/model"
+	"github.com/Jinvic/hookhub/internal/target/httpx"
 )
 
 // See https://docs.astrbot.app/dev/openapi.html
@@ -63,24 +63,7 @@ func (a *AstrBot) Send(ctx context.Context, msg *model.Message) error {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-API-Key", a.Config.Token)
 
-	client := a.Client
-	if client == nil {
-		client = http.DefaultClient
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("send request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if err != nil {
-		return fmt.Errorf("read response: %w", err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("astrbot %s: %s", resp.Status, strings.TrimSpace(string(body)))
-	}
-	return nil
+	return httpx.Do(a.Client, req, DriverAstrBot)
 }
 
 func composePlain(msg *model.Message) string {

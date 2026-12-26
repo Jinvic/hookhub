@@ -5,11 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 
 	"github.com/Jinvic/hookhub/internal/model"
+	"github.com/Jinvic/hookhub/internal/target/httpx"
 )
 
 // HTTP delivers a rendered Message to a fixed URL from config.
@@ -65,20 +65,7 @@ func (h *HTTP) Send(ctx context.Context, msg *model.Message) error {
 	if client == nil {
 		client = noRedirectClient
 	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("send request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if err != nil {
-		return fmt.Errorf("read response: %w", err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("http %s: %s", resp.Status, strings.TrimSpace(string(respBody)))
-	}
-	return nil
+	return httpx.Do(client, req, DriverHTTP)
 }
 
 func (h *HTTP) encodeBody(msg *model.Message) ([]byte, string, error) {

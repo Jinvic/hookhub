@@ -5,12 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
 
 	"github.com/Jinvic/hookhub/internal/model"
+	"github.com/Jinvic/hookhub/internal/target/httpx"
 )
 
 // DriverGotify is the plugin id used in config `driver:` and Driver().
@@ -66,24 +66,7 @@ func (g *Gotify) Send(ctx context.Context, msg *model.Message) error {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(headerAppToken, g.Config.Token)
 
-	client := g.Client
-	if client == nil {
-		client = http.DefaultClient
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("send request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if err != nil {
-		return fmt.Errorf("read response: %w", err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("gotify %s: %s", resp.Status, strings.TrimSpace(string(body)))
-	}
-	return nil
+	return httpx.Do(g.Client, req, DriverGotify)
 }
 
 func (g *Gotify) messageURL() (string, error) {
