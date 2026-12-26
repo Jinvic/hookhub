@@ -12,11 +12,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Source 驱动：Ech0-Next（`ech0-next`；Standard Webhooks：`webhook-id` / `webhook-timestamp` / `webhook-signature`；`whsec_` 密钥；事件 `echo.*`、`comment.*`、`webhook.test`）
 
+### 变更
+
+- 配置改为 YAML 原文解码，去掉 Viper；`extra` 等键名不再被小写化（如 `bigImageUrl`）
+- 启动校验收紧：`match.source` 必须存在、route 至少一个 action、插件未知字段失败；ntfy / gotify URL 须为 http(s)
+- 同一 route 允许重复 action target
+
 ---
 
 ### Added
 
 - Source driver: Ech0-Next (`ech0-next`; Standard Webhooks: `webhook-id` / `webhook-timestamp` / `webhook-signature`; `whsec_` secret; events `echo.*`, `comment.*`, `webhook.test`)
+
+### Changed
+
+- Config is decoded from YAML as written; Viper removed. Extra keys keep original case (e.g. `bigImageUrl`)
+- Stricter startup checks: `match.source` must exist, each route needs at least one action, unknown plugin fields fail; ntfy / gotify URLs must be http(s)
+- A route may send to the same action target more than once
 
 ## [1.1.1] - 2026-11-20
 
