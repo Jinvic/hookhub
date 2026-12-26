@@ -6,19 +6,8 @@ import (
 	"time"
 )
 
-// Outgoing event names from mox webhook.OutgoingEvent (forward-compatible: unknown accepted).
-const (
-	EventDelivered    = "delivered"
-	EventSuppressed   = "suppressed"
-	EventDelayed      = "delayed"
-	EventFailed       = "failed"
-	EventRelayed      = "relayed"
-	EventExpanded     = "expanded"
-	EventCanceled     = "canceled"
-	EventUnrecognized = "unrecognized"
-)
-
 // DTOs mirror github.com/mjl-/mox/webhook JSON (PascalCase; no module dependency).
+// Outgoing Event names are forward-compatible: unknown values are accepted.
 
 type Outgoing struct {
 	Version          int
