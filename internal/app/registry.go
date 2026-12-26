@@ -48,41 +48,13 @@ func buildTargets(cfgs []TargetConfig) (map[string]target.Target, error) {
 func newSource(c SourceConfig) (source.Source, error) {
 	switch c.Driver {
 	case vikunja.DriverVikunja:
-		var cfg vikunja.Config
-		if err := decodePluginConfig(c.Config, &cfg); err != nil {
-			return nil, err
-		}
-		if err := cfg.Validate(); err != nil {
-			return nil, err
-		}
-		return vikunja.New(&cfg), nil
+		return assemble(c.Config, (*vikunja.Config).Validate, vikunja.New)
 	case ech0.DriverEch0:
-		var cfg ech0.Config
-		if err := decodePluginConfig(c.Config, &cfg); err != nil {
-			return nil, err
-		}
-		if err := cfg.Validate(); err != nil {
-			return nil, err
-		}
-		return ech0.New(&cfg), nil
+		return assemble(c.Config, (*ech0.Config).Validate, ech0.New)
 	case ech0next.DriverEch0Next:
-		var cfg ech0next.Config
-		if err := decodePluginConfig(c.Config, &cfg); err != nil {
-			return nil, err
-		}
-		if err := cfg.Validate(); err != nil {
-			return nil, err
-		}
-		return ech0next.New(&cfg), nil
+		return assemble(c.Config, (*ech0next.Config).Validate, ech0next.New)
 	case mox.DriverMox:
-		var cfg mox.Config
-		if err := decodePluginConfig(c.Config, &cfg); err != nil {
-			return nil, err
-		}
-		if err := cfg.Validate(); err != nil {
-			return nil, err
-		}
-		return mox.New(&cfg), nil
+		return assemble(c.Config, (*mox.Config).Validate, mox.New)
 	default:
 		return nil, fmt.Errorf("unknown driver %q", c.Driver)
 	}
@@ -91,42 +63,26 @@ func newSource(c SourceConfig) (source.Source, error) {
 func newTarget(c TargetConfig) (target.Target, error) {
 	switch c.Driver {
 	case ntfy.DriverNtfy:
-		var cfg ntfy.Config
-		if err := decodePluginConfig(c.Config, &cfg); err != nil {
-			return nil, err
-		}
-		if err := cfg.Validate(); err != nil {
-			return nil, err
-		}
-		return ntfy.New(&cfg), nil
+		return assemble(c.Config, (*ntfy.Config).Validate, ntfy.New)
 	case gotify.DriverGotify:
-		var cfg gotify.Config
-		if err := decodePluginConfig(c.Config, &cfg); err != nil {
-			return nil, err
-		}
-		if err := cfg.Validate(); err != nil {
-			return nil, err
-		}
-		return gotify.New(&cfg), nil
+		return assemble(c.Config, (*gotify.Config).Validate, gotify.New)
 	case httpout.DriverHTTP:
-		var cfg httpout.Config
-		if err := decodePluginConfig(c.Config, &cfg); err != nil {
-			return nil, err
-		}
-		if err := cfg.Validate(); err != nil {
-			return nil, err
-		}
-		return httpout.New(&cfg), nil
+		return assemble(c.Config, (*httpout.Config).Validate, httpout.New)
 	case astrbot.DriverAstrBot:
-		var cfg astrbot.Config
-		if err := decodePluginConfig(c.Config, &cfg); err != nil {
-			return nil, err
-		}
-		if err := cfg.Validate(); err != nil {
-			return nil, err
-		}
-		return astrbot.New(&cfg), nil
+		return assemble(c.Config, (*astrbot.Config).Validate, astrbot.New)
 	default:
 		return nil, fmt.Errorf("unknown driver %q", c.Driver)
 	}
+}
+
+func assemble[C any, P any](raw map[string]any, validate func(*C) error, newFn func(*C) P) (P, error) {
+	var cfg C
+	var zero P
+	if err := decodePluginConfig(raw, &cfg); err != nil {
+		return zero, err
+	}
+	if err := validate(&cfg); err != nil {
+		return zero, err
+	}
+	return newFn(&cfg), nil
 }
