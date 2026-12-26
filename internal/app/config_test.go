@@ -146,3 +146,77 @@ func TestConfigUnknownTarget(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+func TestLoadConfigPreservesExtraKeyCase(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	content := `
+sources:
+  - name: vikunja
+    driver: vikunja
+    config:
+      auth_type: none
+targets:
+  - name: gotify
+    driver: gotify
+    config:
+      url: https://gotify.example
+      token: t
+routes:
+  - name: r1
+    match:
+      source: vikunja
+    actions:
+      - target: gotify
+        template:
+          body: x
+          extra:
+            bigImageUrl: https://example.com/img.png
+            click: https://example.com
+`
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	extra := cfg.Routes[0].Actions[0].Template.Extra
+	if extra["bigImageUrl"] != "https://example.com/img.png" {
+		t.Fatalf("extra = %#v", extra)
+	}
+	if extra["click"] != "https://example.com" {
+		t.Fatalf("extra = %#v", extra)
+	}
+}
+
+func TestLoadConfigWeakTypedPluginInt(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	content := `
+sources:
+  - name: ech0
+    driver: ech0
+    config:
+      auth_type: hmac
+      secret_key: s
+      max_skew: "60"
+targets:
+  - name: ntfy
+    driver: ntfy
+    config:
+      url: https://ntfy.sh
+      topic: test
+      auth_type: none
+`
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New(cfg, nil); err != nil {
+		t.Fatal(err)
+	}
+}

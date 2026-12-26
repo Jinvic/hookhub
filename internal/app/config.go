@@ -3,12 +3,10 @@ package app
 import (
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 
 	"github.com/Jinvic/hookhub/internal/model"
 	"github.com/go-viper/mapstructure/v2"
-	"github.com/spf13/viper"
+	"go.yaml.in/yaml/v3"
 )
 
 type Config struct {
@@ -46,19 +44,24 @@ func LoadConfig(path string) (*Config, error) {
 	}
 	expanded := os.ExpandEnv(string(raw))
 
-	v := viper.New()
-	ext := strings.TrimPrefix(filepath.Ext(path), ".")
-	if ext == "" {
-		ext = "yaml"
-	}
-	v.SetConfigType(ext)
-
-	if err := v.ReadConfig(strings.NewReader(expanded)); err != nil {
+	var doc map[string]any
+	if err := yaml.Unmarshal([]byte(expanded), &doc); err != nil {
 		return nil, fmt.Errorf("parse config: %w", err)
+	}
+	if doc == nil {
+		doc = map[string]any{}
 	}
 
 	var cfg Config
-	if err := v.Unmarshal(&cfg, viperDecoderYAML()); err != nil {
+	dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
+		TagName:          "yaml",
+		Result:           &cfg,
+		WeaklyTypedInput: true,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("unmarshal config: %w", err)
+	}
+	if err := dec.Decode(doc); err != nil {
 		return nil, fmt.Errorf("unmarshal config: %w", err)
 	}
 	if cfg.Server.Addr == "" {
@@ -73,13 +76,6 @@ func LoadConfig(path string) (*Config, error) {
 		return nil, err
 	}
 	return &cfg, nil
-}
-
-func viperDecoderYAML() viper.DecoderConfigOption {
-	return func(c *mapstructure.DecoderConfig) {
-		c.TagName = "yaml"
-		c.WeaklyTypedInput = true
-	}
 }
 
 func (c *Config) Validate() error {
