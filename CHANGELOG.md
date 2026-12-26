@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 新增
+
+- Source 驱动：Ech0-Next（`ech0-next`；Standard Webhooks：`webhook-id` / `webhook-timestamp` / `webhook-signature`；`whsec_` 密钥；事件 `echo.*`、`comment.*`、`webhook.test`）
+
+---
+
+### Added
+
+- Source driver: Ech0-Next (`ech0-next`; Standard Webhooks: `webhook-id` / `webhook-timestamp` / `webhook-signature`; `whsec_` secret; events `echo.*`, `comment.*`, `webhook.test`)
+
 ## [1.1.1] - 2026-11-20
 
 ### 新增

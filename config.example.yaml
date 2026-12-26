@@ -22,6 +22,16 @@ sources:
       secret_key: "${ECH0_WEBHOOK_SECRET}"
       # max_skew: 300  # X-Ech0-Timestamp 允许偏差（秒）；hmac 默认 300；负值关闭
 
+  # Ech0-Next：Standard Webhooks。secret_key 为创建/轮换时给出的 whsec_... ；与旧版 ech0 驱动不通用。
+  - name: ech0-next
+    driver: ech0-next
+    vars:
+      base_url: "https://ech0.example.com"
+    config:
+      auth_type: "hmac"
+      secret_key: "${ECH0_NEXT_WEBHOOK_SECRET}"
+      # max_skew: 300  # webhook-timestamp 允许偏差（秒）；hmac 默认 300；负值关闭
+
   # mox：账号侧 Incoming / Outgoing 各配一个 URL → 两个实例；Authorization 头值需与 mox 配置完全一致。
   # 大邮件可调大 server.max_body（mox Text/HTML 各自可至 1MB）。
   - name: mox-in
@@ -144,6 +154,24 @@ routes:
             {{ .Vars.base_url }}/echo/{{ .Event.Data.payload_raw.Comment.echo_id }}
           format: text
           priority: default
+
+  # ech0-next → ntfy（信封字段为 protojson camelCase）
+  - name: ech0-next-comment-to-ntfy
+    match:
+      source: ech0-next
+      type: "comment.created"
+      when: 'data.commentCreated.comment.authorName != "bot"'
+    actions:
+      - target: ntfy
+        template:
+          title: "{{ .Event.Subject }}"
+          body: |
+            `{{ .Event.Data.commentCreated.comment.authorName }}` 进行了评论：
+            > {{ .Event.Data.commentCreated.comment.content }}
+          format: markdown
+          priority: high
+          extra:
+            click: "{{ .Vars.base_url }}/echo/{{ .Event.Data.commentCreated.comment.echoId }}"
 
   # mox 入站邮件 → ntfy
   - name: mox-incoming-to-ntfy
