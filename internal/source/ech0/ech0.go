@@ -7,11 +7,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/Jinvic/hookhub/internal/model"
+	"github.com/Jinvic/hookhub/internal/source"
 )
 
 // DriverEch0 is the plugin id used in config `driver:` and Driver().
@@ -65,30 +65,7 @@ func (e *Ech0) Verify(req *http.Request, body []byte) error {
 }
 
 func (e *Ech0) verifyTimestamp(req *http.Request) error {
-	skew := e.Config.skewSeconds()
-	if skew < 0 {
-		return nil
-	}
-
-	raw := req.Header.Get(headerTimestamp)
-	if raw == "" {
-		return fmt.Errorf("missing %s", headerTimestamp)
-	}
-	sec, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil {
-		return fmt.Errorf("invalid %s: %w", headerTimestamp, err)
-	}
-
-	ts := time.Unix(sec, 0).UTC()
-	now := e.clock()
-	diff := now.Sub(ts)
-	if diff < 0 {
-		diff = -diff
-	}
-	if diff > time.Duration(skew)*time.Second {
-		return fmt.Errorf("timestamp outside allowed skew (%ds)", skew)
-	}
-	return nil
+	return source.CheckUnixSkew(headerTimestamp, req.Header.Get(headerTimestamp), e.Config.skewSeconds(), e.clock())
 }
 
 func (e *Ech0) Parse(req *http.Request, body []byte) (*model.Event, error) {
