@@ -123,6 +123,14 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("routes: duplicate name %q", r.Name)
 		}
 		routes[r.Name] = struct{}{}
+		if r.Match.Source != "" {
+			if _, ok := sources[r.Match.Source]; !ok {
+				return fmt.Errorf("routes %q: unknown source %q", r.Name, r.Match.Source)
+			}
+		}
+		if len(r.Actions) == 0 {
+			return fmt.Errorf("routes %q: at least one action is required", r.Name)
+		}
 		seenTargets := make(map[string]struct{}, len(r.Actions))
 		for _, a := range r.Actions {
 			if a.Target == "" {
@@ -149,6 +157,7 @@ func decodePluginConfig[T any](raw map[string]any, dst *T) error {
 		TagName:          "yaml",
 		Result:           dst,
 		WeaklyTypedInput: true,
+		ErrorUnused:      true,
 	})
 	if err != nil {
 		return err

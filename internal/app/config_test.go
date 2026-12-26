@@ -147,6 +147,34 @@ func TestConfigUnknownTarget(t *testing.T) {
 	}
 }
 
+func TestConfigUnknownSource(t *testing.T) {
+	cfg := &Config{
+		Sources: []SourceConfig{{Name: "s", Driver: "vikunja"}},
+		Targets: []TargetConfig{{Name: "t", Driver: "ntfy"}},
+		Routes: []model.Route{{
+			Name:  "r1",
+			Match: model.Match{Source: "missing"},
+			Actions: []model.Action{{
+				Target: "t",
+			}},
+		}},
+	}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected error")
+	}
+}
+
+func TestConfigEmptyActions(t *testing.T) {
+	cfg := &Config{
+		Sources: []SourceConfig{{Name: "s", Driver: "vikunja"}},
+		Targets: []TargetConfig{{Name: "t", Driver: "ntfy"}},
+		Routes:  []model.Route{{Name: "r1"}},
+	}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected error")
+	}
+}
+
 func TestLoadConfigPreservesExtraKeyCase(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
@@ -187,6 +215,36 @@ routes:
 	}
 	if extra["click"] != "https://example.com" {
 		t.Fatalf("extra = %#v", extra)
+	}
+}
+
+func TestLoadConfigRejectsUnknownPluginField(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	content := `
+sources:
+  - name: vikunja
+    driver: vikunja
+    config:
+      auth_type: none
+targets:
+  - name: ntfy
+    driver: ntfy
+    config:
+      url: https://ntfy.sh
+      topic: test
+      toppic: oops
+      auth_type: none
+`
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New(cfg, nil); err == nil {
+		t.Fatal("expected unused field error")
 	}
 }
 
