@@ -131,7 +131,6 @@ func (c *Config) Validate() error {
 		if len(r.Actions) == 0 {
 			return fmt.Errorf("routes %q: at least one action is required", r.Name)
 		}
-		seenTargets := make(map[string]struct{}, len(r.Actions))
 		for _, a := range r.Actions {
 			if a.Target == "" {
 				return fmt.Errorf("routes %q: action target is required", r.Name)
@@ -139,10 +138,6 @@ func (c *Config) Validate() error {
 			if _, ok := targets[a.Target]; !ok {
 				return fmt.Errorf("routes %q: unknown target %q", r.Name, a.Target)
 			}
-			if _, ok := seenTargets[a.Target]; ok {
-				return fmt.Errorf("routes %q: duplicate action target %q", r.Name, a.Target)
-			}
-			seenTargets[a.Target] = struct{}{}
 		}
 	}
 	return nil

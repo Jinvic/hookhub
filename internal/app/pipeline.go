@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 
+	"cel.dev/cel-go/cel"
+
 	"github.com/Jinvic/hookhub/internal/model"
 )
 
@@ -39,8 +41,12 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 		}
 		matched++
 
-		for _, action := range route.Actions {
-			ok, err := model.EvalWhen(rp.actions[action.Target], e, vars)
+		for i, action := range route.Actions {
+			var when cel.Program
+			if i < len(rp.actions) {
+				when = rp.actions[i]
+			}
+			ok, err := model.EvalWhen(when, e, vars)
 			if err != nil {
 				a.log.Warn("action.when eval failed",
 					"event_id", e.ID,

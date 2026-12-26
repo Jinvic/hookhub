@@ -15,8 +15,8 @@ import (
 )
 
 type routePrograms struct {
-	match   cel.Program            // nil if match.when empty
-	actions map[string]cel.Program // target name → program; missing/empty when = nil
+	match   cel.Program   // nil if match.when empty
+	actions []cel.Program // parallel to route.Actions; nil = empty when
 }
 
 type App struct {
@@ -77,13 +77,13 @@ func compileRouteWhens(routes []model.Route) (map[string]routePrograms, error) {
 		if err != nil {
 			return nil, fmt.Errorf("route %q match.when: %w", r.Name, err)
 		}
-		actionPrgs := make(map[string]cel.Program, len(r.Actions))
-		for _, a := range r.Actions {
+		actionPrgs := make([]cel.Program, len(r.Actions))
+		for i, a := range r.Actions {
 			prg, err := model.CompileWhen(a.When)
 			if err != nil {
-				return nil, fmt.Errorf("route %q action target %q when: %w", r.Name, a.Target, err)
+				return nil, fmt.Errorf("route %q action[%d] target %q when: %w", r.Name, i, a.Target, err)
 			}
-			actionPrgs[a.Target] = prg
+			actionPrgs[i] = prg
 		}
 		out[r.Name] = routePrograms{match: matchPrg, actions: actionPrgs}
 	}
