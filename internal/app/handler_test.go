@@ -12,8 +12,97 @@ import (
 	"testing"
 
 	"github.com/Jinvic/hookhub/internal/model"
+	"github.com/Jinvic/hookhub/internal/source"
 	"github.com/Jinvic/hookhub/internal/target"
 )
+
+type stubSource struct {
+	verifyErr error
+	parseErr  error
+	ev        *model.Event
+}
+
+func (s *stubSource) Driver() string { return "stub" }
+
+func (s *stubSource) Verify(*http.Request, []byte) error { return s.verifyErr }
+
+func (s *stubSource) Parse(*http.Request, []byte) (*model.Event, error) {
+	if s.parseErr != nil {
+		return nil, s.parseErr
+	}
+	if s.ev != nil {
+		cp := *s.ev
+		return &cp, nil
+	}
+	return &model.Event{ID: "e1", Type: "t"}, nil
+}
+
+var _ source.Source = (*stubSource)(nil)
+
+func testHookApp(src source.Source, tgt target.Target) *App {
+	return &App{
+		cfg:     &Config{Server: ServerConfig{maxBodyBytes: defaultMaxBody}},
+		sources: map[string]source.Source{"src": src},
+		targets: map[string]target.Target{"dst": tgt},
+		log:     slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
+	}
+}
+
+func TestHandleHookUnknownSource(t *testing.T) {
+	a := testHookApp(&stubSource{}, &failTarget{name: "dst"})
+	req := httptest.NewRequest(http.MethodPost, "/hook/missing", strings.NewReader(`{}`))
+	req.SetPathValue("name", "missing")
+	rr := httptest.NewRecorder()
+	a.handleHook(rr, req)
+	if rr.Code != http.StatusNotFound {
+		t.Fatalf("status = %d", rr.Code)
+	}
+}
+
+func TestHandleHookVerifyFailed(t *testing.T) {
+	a := testHookApp(&stubSource{verifyErr: errors.New("bad sig")}, &failTarget{name: "dst"})
+	req := httptest.NewRequest(http.MethodPost, "/hook/src", strings.NewReader(`{}`))
+	req.SetPathValue("name", "src")
+	rr := httptest.NewRecorder()
+	a.handleHook(rr, req)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d", rr.Code)
+	}
+}
+
+func TestHandleHookParseFailed(t *testing.T) {
+	a := testHookApp(&stubSource{parseErr: errors.New("bad body")}, &failTarget{name: "dst"})
+	req := httptest.NewRequest(http.MethodPost, "/hook/src", strings.NewReader(`{}`))
+	req.SetPathValue("name", "src")
+	rr := httptest.NewRecorder()
+	a.handleHook(rr, req)
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d", rr.Code)
+	}
+}
+
+func TestHandleHookDebugDoesNotForward(t *testing.T) {
+	ft := &failTarget{name: "dst"}
+	a := testHookApp(&stubSource{ev: &model.Event{ID: "e1", Type: "comment.created"}}, ft)
+	a.cfg.Routes = []model.Route{{
+		Name:  "r1",
+		Match: model.Match{Source: "src"},
+		Actions: []model.Action{{
+			Target:   "dst",
+			Template: model.Template{Body: "x"},
+		}},
+	}}
+	req := httptest.NewRequest(http.MethodPost, "/hook/src?debug=1", strings.NewReader(`{}`))
+	req.SetPathValue("name", "src")
+	rr := httptest.NewRecorder()
+	a.handleHook(rr, req)
+	if rr.Code != http.StatusOK || rr.Body.String() != "debug" {
+		t.Fatalf("status = %d body = %q", rr.Code, rr.Body.String())
+	}
+	if len(ft.msgs) != 0 {
+		t.Fatalf("debug forwarded %d messages", len(ft.msgs))
+	}
+}
 
 type failTarget struct {
 	name string
