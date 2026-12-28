@@ -57,7 +57,7 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 				)
 				continue
 			}
-			a.dispatchAction(ctx, e, route.Name, ca.action, vars)
+			a.dispatchAction(ctx, e, route.Name, ca, vars)
 		}
 	}
 
@@ -70,8 +70,8 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 	}
 }
 
-func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName string, action model.Action, vars map[string]string) {
-	msg, err := action.Template.Render(model.RenderContext{
+func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName string, ca compiledAction, vars map[string]string) {
+	msg, err := ca.template.Render(model.RenderContext{
 		Event: e,
 		Vars:  vars,
 	})
@@ -79,18 +79,18 @@ func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName stri
 		a.log.Error("render failed",
 			"event_id", e.ID,
 			"route", routeName,
-			"target", action.Target,
+			"target", ca.action.Target,
 			"err", err,
 		)
 		return
 	}
 
-	t, ok := a.targets[action.Target]
+	t, ok := a.targets[ca.action.Target]
 	if !ok {
 		a.log.Error("target not found",
 			"event_id", e.ID,
 			"route", routeName,
-			"target", action.Target,
+			"target", ca.action.Target,
 		)
 		return
 	}
@@ -99,7 +99,7 @@ func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName stri
 		a.log.Error("send failed",
 			"event_id", e.ID,
 			"route", routeName,
-			"target", action.Target,
+			"target", ca.action.Target,
 			"err", err,
 		)
 		return
@@ -108,7 +108,7 @@ func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName stri
 	a.log.Info("sent",
 		"event_id", e.ID,
 		"route", routeName,
-		"target", action.Target,
+		"target", ca.action.Target,
 		"source", e.Source,
 		"type", e.Type,
 	)

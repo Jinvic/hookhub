@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 插件配置按 YAML 类型解码：未知字段仍失败；`max_skew: "60"` 这类带引号的整数不再接受
 - 启动校验收紧：`match.source` 必须存在、route 至少一个 action、插件未知字段失败；ntfy / gotify URL 须为 http(s)
 - 同一 route 允许重复 action target
+- 启动时编译全部 action 模板；非法模板拒绝启动
 
 ---
 
@@ -31,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plugin config is decoded with YAML types: unknown fields still fail; quoted integers such as `max_skew: "60"` are rejected
 - Stricter startup checks: `match.source` must exist, each route needs at least one action, unknown plugin fields fail; ntfy / gotify URLs must be http(s)
 - A route may send to the same action target more than once
+- Action templates are compiled at startup; invalid templates refuse to start
 
 ## [1.1.1] - 2026-11-20
 

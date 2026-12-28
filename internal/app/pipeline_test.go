@@ -177,3 +177,29 @@ func TestNewRejectsBadWhen(t *testing.T) {
 		t.Fatal("expected compile error")
 	}
 }
+
+func TestNewRejectsBadTemplate(t *testing.T) {
+	cfg := &Config{
+		Server: ServerConfig{Addr: ":0"},
+		Sources: []SourceConfig{{
+			Name: "vikunja", Driver: "vikunja",
+			Config: pluginConfig(t, map[string]any{"auth_type": "none"}),
+		}},
+		Targets: []TargetConfig{{
+			Name: "ntfy", Driver: "ntfy",
+			Config: pluginConfig(t, map[string]any{"url": "https://ntfy.sh", "topic": "t", "auth_type": "none"}),
+		}},
+		Routes: []model.Route{{
+			Name:  "bad",
+			Match: model.Match{Source: "vikunja"},
+			Actions: []model.Action{{
+				Target:   "ntfy",
+				Template: model.Template{Body: "{{ .Event.Subject }"},
+			}},
+		}},
+	}
+	_, err := New(cfg, nil)
+	if err == nil {
+		t.Fatal("expected template compile error")
+	}
+}

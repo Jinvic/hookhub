@@ -70,6 +70,13 @@ func TestTemplateRenderMissingKey(t *testing.T) {
 	}
 }
 
+func TestTemplateCompileInvalid(t *testing.T) {
+	_, err := (Template{Title: "{{ .Event.Subject }"}).Compile()
+	if err == nil {
+		t.Fatal("expected compile error")
+	}
+}
+
 func TestTemplateRenderNilEvent(t *testing.T) {
 	_, err := (Template{Title: "x"}).Render(RenderContext{})
 	if err == nil {
