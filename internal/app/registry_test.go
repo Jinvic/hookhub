@@ -1,9 +1,12 @@
 package app
 
-import "testing"
+import (
+	"encoding/base64"
+	"testing"
+)
 
 func TestNewSourceDrivers(t *testing.T) {
-	secret := "whsec_MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+	secret := "whsec_" + base64.StdEncoding.EncodeToString([]byte("0123456789abcdef0123456789abcdef"))
 	cases := []SourceConfig{
 		{Name: "vikunja", Driver: "vikunja", Config: pluginConfig(t, map[string]any{"auth_type": "none"})},
 		{Name: "ech0", Driver: "ech0", Config: pluginConfig(t, map[string]any{"auth_type": "none"})},
