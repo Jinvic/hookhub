@@ -38,13 +38,13 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 		}
 		matched++
 
-		for _, ca := range route.actions {
-			ok, err := model.EvalWhen(ca.when, e, vars)
+		for _, action := range route.actions {
+			ok, err := model.EvalWhen(action.when, e, vars)
 			if err != nil {
 				a.log.Warn("action.when eval failed",
 					"event_id", e.ID,
 					"route", route.Name,
-					"target", ca.action.Target,
+					"target", action.Target,
 					"err", err,
 				)
 				continue
@@ -53,11 +53,11 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 				a.log.Info("action.when skipped",
 					"event_id", e.ID,
 					"route", route.Name,
-					"target", ca.action.Target,
+					"target", action.Target,
 				)
 				continue
 			}
-			a.dispatchAction(ctx, e, route.Name, ca, vars)
+			a.dispatchAction(ctx, e, route.Name, action, vars)
 		}
 	}
 
@@ -70,8 +70,8 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 	}
 }
 
-func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName string, ca compiledAction, vars map[string]string) {
-	msg, err := ca.template.Render(model.RenderContext{
+func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName string, action compiledAction, vars map[string]string) {
+	msg, err := action.template.Render(model.RenderContext{
 		Event: e,
 		Vars:  vars,
 	})
@@ -79,18 +79,18 @@ func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName stri
 		a.log.Error("render failed",
 			"event_id", e.ID,
 			"route", routeName,
-			"target", ca.action.Target,
+			"target", action.Target,
 			"err", err,
 		)
 		return
 	}
 
-	t, ok := a.targets[ca.action.Target]
+	t, ok := a.targets[action.Target]
 	if !ok {
 		a.log.Error("target not found",
 			"event_id", e.ID,
 			"route", routeName,
-			"target", ca.action.Target,
+			"target", action.Target,
 		)
 		return
 	}
@@ -99,7 +99,7 @@ func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName stri
 		a.log.Error("send failed",
 			"event_id", e.ID,
 			"route", routeName,
-			"target", ca.action.Target,
+			"target", action.Target,
 			"err", err,
 		)
 		return
@@ -108,7 +108,7 @@ func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName stri
 	a.log.Info("sent",
 		"event_id", e.ID,
 		"route", routeName,
-		"target", ca.action.Target,
+		"target", action.Target,
 		"source", e.Source,
 		"type", e.Type,
 	)

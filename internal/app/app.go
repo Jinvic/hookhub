@@ -16,8 +16,8 @@ import (
 )
 
 type compiledAction struct {
-	action   model.Action
-	when     cel.Program // nil if action.when empty
+	model.Action
+	when     cel.Program // nil if When empty
 	template *model.CompiledTemplate
 }
 
@@ -91,7 +91,7 @@ func compileRoutes(routes []model.Route) ([]compiledRoute, error) {
 			if err != nil {
 				return nil, fmt.Errorf("route %q action[%d] target %q template: %w", r.Name, i, a.Target, err)
 			}
-			actions[i] = compiledAction{action: a, when: prg, template: tmpl}
+			actions[i] = compiledAction{Action: a, when: prg, template: tmpl}
 		}
 		out = append(out, compiledRoute{Route: r, when: matchPrg, actions: actions})
 	}
