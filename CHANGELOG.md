@@ -8,21 +8,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
+从 1.1.1 升级时，按文档和 [`config.example.yaml`](config.example.yaml) 书写的配置仍可直接加载。下列项会让部分旧配置无法启动，或改变已有行为。
+
+### 破坏性变更
+
+- 配置改为按 YAML 类型解码，不再做弱类型转换。`max_skew: "60"` 这类带引号的整数会被拒绝；`sources[].vars`、`extra` 的值以及 `server.addr` 等字符串字段也不再接受未加引号的数字。`max_skew: "${MAX_SKEW}"` 在环境变量展开后会变成带引号的整数，同样失败；应写成 `max_skew: ${MAX_SKEW}`
+- 未知字段改为启动失败：顶层、route / match / action / template，以及各插件 `config`。1.1.1 会忽略这些字段
+- 启动校验收紧：至少一条 route；每条 route 至少一个 action；`match.source` 若填写必须对应已有 source。1.1.1 允许空 routes、空 actions，以及指向不存在 source 的 `match.source`（进程能启动，但对应路由不会投递）
+- ntfy / gotify 的 `url` 必须是带 host 的 `http` / `https` 地址。1.1.1 只要求非空
+- 启动时编译全部 action 模板；语法错误会拒绝启动。1.1.1 能启动，首次渲染该 action 时才失败
+- `extra`、`sources[].vars` 等 map 键名保持 YAML 原文大小写，不再被 Viper 小写化。依赖小写键名的 `http` Target 出站 JSON 可能变化；gotify 的 `bigImageUrl` 等驼峰键现在会按书写生效
+
 ### 新增
 
 - Source 驱动：Ech0-Next（`ech0-next`；Standard Webhooks：`webhook-id` / `webhook-timestamp` / `webhook-signature`；`whsec_` 密钥；事件 `echo.*`、`comment.*`、`webhook.test`）
 
 ### 变更
 
-- 配置改为 YAML 原文解码，去掉 Viper 与 mapstructure；`extra` 等键名不再被小写化（如 `bigImageUrl`）
-- 插件配置按 YAML 类型解码：未知字段仍失败；`max_skew: "60"` 这类带引号的整数不再接受
-- 启动校验收紧：`match.source` 必须存在、route 至少一个 action、插件未知字段失败；ntfy / gotify URL 须为 http(s)
+- 配置改为 YAML 原文解码，去掉 Viper 与 mapstructure
 - 同一 route 允许重复 action target
-- 启动时编译全部 action 模板；非法模板拒绝启动
-- 启动校验收紧：至少一条 route；顶层未知字段失败
 - 进程退出时等待进行中的异步投递结束
 
 ---
+
+### Breaking
+
+Upgrading from 1.1.1: configs written like the docs and [`config.example.yaml`](config.example.yaml) still load. The items below can prevent some older configs from starting, or change existing behavior.
+
+- Config is decoded with YAML types; weak typing is gone. Quoted integers such as `max_skew: "60"` are rejected; string fields such as `sources[].vars`, `extra` values, and `server.addr` no longer accept unquoted numbers. `max_skew: "${MAX_SKEW}"` becomes a quoted integer after env expansion and also fails; write `max_skew: ${MAX_SKEW}`
+- Unknown fields now fail startup: top-level keys, route / match / action / template, and plugin `config`. 1.1.1 ignored them
+- Stricter startup checks: at least one route; each route needs at least one action; `match.source` must name an existing source when set. 1.1.1 allowed empty routes, empty actions, and `match.source` values that matched no source (the process started, but those routes never delivered)
+- ntfy / gotify `url` must be an `http` / `https` address with a host. 1.1.1 only required a non-empty value
+- Action templates are compiled at startup; syntax errors refuse to start. 1.1.1 started, and failed later when that action was first rendered
+- Map keys in `extra`, `sources[].vars`, and similar fields keep the original YAML case instead of being lowercased by Viper. `http` Target JSON may change if it relied on lowercased extra keys; camelCase keys such as gotify `bigImageUrl` now take effect as written
 
 ### Added
 
@@ -30,12 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Config is decoded from YAML as written; Viper and mapstructure removed. Extra keys keep original case (e.g. `bigImageUrl`)
-- Plugin config is decoded with YAML types: unknown fields still fail; quoted integers such as `max_skew: "60"` are rejected
-- Stricter startup checks: `match.source` must exist, each route needs at least one action, unknown plugin fields fail; ntfy / gotify URLs must be http(s)
+- Config is decoded from YAML as written; Viper and mapstructure removed
 - A route may send to the same action target more than once
-- Action templates are compiled at startup; invalid templates refuse to start
-- Stricter startup checks: at least one route is required; unknown top-level fields fail
 - Shutdown waits for in-flight async deliveries to finish
 
 ## [1.1.1] - 2026-11-20
