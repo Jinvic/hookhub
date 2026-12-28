@@ -105,6 +105,10 @@ targets:
       url: https://ntfy.sh
       topic: test
       auth_type: none
+routes:
+  - name: r1
+    actions:
+      - target: ntfy
 `
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
@@ -249,6 +253,10 @@ targets:
       topic: test
       toppic: oops
       auth_type: none
+routes:
+  - name: r1
+    actions:
+      - target: ntfy
 `
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
@@ -280,6 +288,10 @@ targets:
       url: https://ntfy.sh
       topic: test
       auth_type: none
+routes:
+  - name: r1
+    actions:
+      - target: ntfy
 `
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
@@ -311,6 +323,10 @@ targets:
       url: https://ntfy.sh
       topic: test
       auth_type: none
+routes:
+  - name: r1
+    actions:
+      - target: ntfy
 `
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
@@ -321,5 +337,47 @@ targets:
 	}
 	if _, err := New(cfg, nil); err == nil {
 		t.Fatal("expected quoted int error")
+	}
+}
+
+func TestConfigEmptyRoutes(t *testing.T) {
+	cfg := &Config{
+		Sources: []SourceConfig{{Name: "s", Driver: "vikunja"}},
+		Targets: []TargetConfig{{Name: "t", Driver: "ntfy"}},
+	}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected error")
+	}
+}
+
+func TestLoadConfigRejectsUnknownTopLevelField(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	content := `
+soruces:
+  - name: vikunja
+    driver: vikunja
+sources:
+  - name: vikunja
+    driver: vikunja
+    config:
+      auth_type: none
+targets:
+  - name: ntfy
+    driver: ntfy
+    config:
+      url: https://ntfy.sh
+      topic: test
+      auth_type: none
+routes:
+  - name: r1
+    actions:
+      - target: ntfy
+`
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadConfig(path); err == nil {
+		t.Fatal("expected unknown field error")
 	}
 }

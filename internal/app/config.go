@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/Jinvic/hookhub/internal/model"
@@ -45,7 +46,9 @@ func LoadConfig(path string) (*Config, error) {
 	expanded := os.ExpandEnv(string(raw))
 
 	var cfg Config
-	if err := yaml.Unmarshal([]byte(expanded), &cfg); err != nil {
+	dec := yaml.NewDecoder(bytes.NewReader([]byte(expanded)))
+	dec.KnownFields(true)
+	if err := dec.Decode(&cfg); err != nil && err != io.EOF {
 		return nil, fmt.Errorf("parse config: %w", err)
 	}
 	if cfg.Server.Addr == "" {
@@ -68,6 +71,9 @@ func (c *Config) Validate() error {
 	}
 	if len(c.Targets) == 0 {
 		return fmt.Errorf("targets: at least one is required")
+	}
+	if len(c.Routes) == 0 {
+		return fmt.Errorf("routes: at least one is required")
 	}
 
 	sources := make(map[string]struct{}, len(c.Sources))
