@@ -5,10 +5,10 @@ import "testing"
 func TestNewSourceDrivers(t *testing.T) {
 	secret := "whsec_MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 	cases := []SourceConfig{
-		{Name: "vikunja", Driver: "vikunja", Config: map[string]any{"auth_type": "none"}},
-		{Name: "ech0", Driver: "ech0", Config: map[string]any{"auth_type": "none"}},
-		{Name: "ech0-next", Driver: "ech0-next", Config: map[string]any{"auth_type": "hmac", "secret_key": secret}},
-		{Name: "mox", Driver: "mox", Config: map[string]any{"kind": "incoming", "auth_type": "none"}},
+		{Name: "vikunja", Driver: "vikunja", Config: pluginConfig(t, map[string]any{"auth_type": "none"})},
+		{Name: "ech0", Driver: "ech0", Config: pluginConfig(t, map[string]any{"auth_type": "none"})},
+		{Name: "ech0-next", Driver: "ech0-next", Config: pluginConfig(t, map[string]any{"auth_type": "hmac", "secret_key": secret})},
+		{Name: "mox", Driver: "mox", Config: pluginConfig(t, map[string]any{"kind": "incoming", "auth_type": "none"})},
 	}
 	for _, c := range cases {
 		t.Run(c.Driver, func(t *testing.T) {

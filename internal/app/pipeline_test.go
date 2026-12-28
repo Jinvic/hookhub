@@ -172,11 +172,11 @@ func TestNewRejectsBadWhen(t *testing.T) {
 		Server: ServerConfig{Addr: ":0"},
 		Sources: []SourceConfig{{
 			Name: "vikunja", Driver: "vikunja",
-			Config: map[string]any{"auth_type": "none"},
+			Config: pluginConfig(t, map[string]any{"auth_type": "none"}),
 		}},
 		Targets: []TargetConfig{{
 			Name: "ntfy", Driver: "ntfy",
-			Config: map[string]any{"url": "https://ntfy.sh", "topic": "t", "auth_type": "none"},
+			Config: pluginConfig(t, map[string]any{"url": "https://ntfy.sh", "topic": "t", "auth_type": "none"}),
 		}},
 		Routes: []model.Route{{
 			Name:  "bad",

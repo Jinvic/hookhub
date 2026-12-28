@@ -6,7 +6,21 @@ import (
 	"testing"
 
 	"github.com/Jinvic/hookhub/internal/model"
+	"go.yaml.in/yaml/v3"
 )
+
+func pluginConfig(t *testing.T, kv map[string]any) yaml.Node {
+	t.Helper()
+	b, err := yaml.Marshal(kv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var n yaml.Node
+	if err := yaml.Unmarshal(b, &n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
 
 func TestLoadConfigExample(t *testing.T) {
 	dir := t.TempDir()
@@ -248,7 +262,38 @@ targets:
 	}
 }
 
-func TestLoadConfigWeakTypedPluginInt(t *testing.T) {
+func TestLoadConfigPluginInt(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	content := `
+sources:
+  - name: ech0
+    driver: ech0
+    config:
+      auth_type: hmac
+      secret_key: s
+      max_skew: 60
+targets:
+  - name: ntfy
+    driver: ntfy
+    config:
+      url: https://ntfy.sh
+      topic: test
+      auth_type: none
+`
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New(cfg, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLoadConfigRejectsQuotedPluginInt(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
 	content := `
@@ -274,7 +319,7 @@ targets:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := New(cfg, nil); err != nil {
-		t.Fatal(err)
+	if _, err := New(cfg, nil); err == nil {
+		t.Fatal("expected quoted int error")
 	}
 }

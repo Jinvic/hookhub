@@ -13,6 +13,7 @@ import (
 	"github.com/Jinvic/hookhub/internal/target/gotify"
 	"github.com/Jinvic/hookhub/internal/target/httpout"
 	"github.com/Jinvic/hookhub/internal/target/ntfy"
+	"go.yaml.in/yaml/v3"
 )
 
 func buildSources(cfgs []SourceConfig) (map[string]source.Source, error) {
@@ -75,7 +76,7 @@ func newTarget(c TargetConfig) (target.Target, error) {
 	}
 }
 
-func assemble[C any, P any](raw map[string]any, validate func(*C) error, newFn func(*C) P) (P, error) {
+func assemble[C any, P any](raw yaml.Node, validate func(*C) error, newFn func(*C) P) (P, error) {
 	var cfg C
 	var zero P
 	if err := decodePluginConfig(raw, &cfg); err != nil {

@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 变更
 
-- 配置改为 YAML 原文解码，去掉 Viper；`extra` 等键名不再被小写化（如 `bigImageUrl`）
+- 配置改为 YAML 原文解码，去掉 Viper 与 mapstructure；`extra` 等键名不再被小写化（如 `bigImageUrl`）
+- 插件配置按 YAML 类型解码：未知字段仍失败；`max_skew: "60"` 这类带引号的整数不再接受
 - 启动校验收紧：`match.source` 必须存在、route 至少一个 action、插件未知字段失败；ntfy / gotify URL 须为 http(s)
 - 同一 route 允许重复 action target
 
@@ -26,7 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Config is decoded from YAML as written; Viper removed. Extra keys keep original case (e.g. `bigImageUrl`)
+- Config is decoded from YAML as written; Viper and mapstructure removed. Extra keys keep original case (e.g. `bigImageUrl`)
+- Plugin config is decoded with YAML types: unknown fields still fail; quoted integers such as `max_skew: "60"` are rejected
 - Stricter startup checks: `match.source` must exist, each route needs at least one action, unknown plugin fields fail; ntfy / gotify URLs must be http(s)
 - A route may send to the same action target more than once
 

@@ -1,11 +1,11 @@
 package app
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 
 	"github.com/Jinvic/hookhub/internal/model"
-	"github.com/go-viper/mapstructure/v2"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -28,13 +28,13 @@ type SourceConfig struct {
 	Name   string            `yaml:"name"`
 	Driver string            `yaml:"driver"`
 	Vars   map[string]string `yaml:"vars"` // template Vars (e.g. base_url); not passed to the driver
-	Config map[string]any    `yaml:"config"`
+	Config yaml.Node         `yaml:"config"`
 }
 
 type TargetConfig struct {
-	Name   string         `yaml:"name"`
-	Driver string         `yaml:"driver"`
-	Config map[string]any `yaml:"config"`
+	Name   string    `yaml:"name"`
+	Driver string    `yaml:"driver"`
+	Config yaml.Node `yaml:"config"`
 }
 
 func LoadConfig(path string) (*Config, error) {
@@ -44,25 +44,9 @@ func LoadConfig(path string) (*Config, error) {
 	}
 	expanded := os.ExpandEnv(string(raw))
 
-	var doc map[string]any
-	if err := yaml.Unmarshal([]byte(expanded), &doc); err != nil {
-		return nil, fmt.Errorf("parse config: %w", err)
-	}
-	if doc == nil {
-		doc = map[string]any{}
-	}
-
 	var cfg Config
-	dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
-		TagName:          "yaml",
-		Result:           &cfg,
-		WeaklyTypedInput: true,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("unmarshal config: %w", err)
-	}
-	if err := dec.Decode(doc); err != nil {
-		return nil, fmt.Errorf("unmarshal config: %w", err)
+	if err := yaml.Unmarshal([]byte(expanded), &cfg); err != nil {
+		return nil, fmt.Errorf("parse config: %w", err)
 	}
 	if cfg.Server.Addr == "" {
 		cfg.Server.Addr = ":8080"
@@ -143,19 +127,18 @@ func (c *Config) Validate() error {
 	return nil
 }
 
-// decodePluginConfig maps a loose config object onto a typed plugin config.
-func decodePluginConfig[T any](raw map[string]any, dst *T) error {
-	if raw == nil {
-		raw = map[string]any{}
+// decodePluginConfig maps a plugin YAML node onto a typed plugin config.
+// yaml.v3 Node.Decode ignores unknown fields, so the node is re-encoded and
+// decoded with KnownFields.
+func decodePluginConfig[T any](raw yaml.Node, dst *T) error {
+	if raw.Kind == 0 || raw.Tag == "!!null" {
+		return nil
 	}
-	dec, err := mapstructure.NewDecoder(&mapstructure.DecoderConfig{
-		TagName:          "yaml",
-		Result:           dst,
-		WeaklyTypedInput: true,
-		ErrorUnused:      true,
-	})
+	b, err := yaml.Marshal(&raw)
 	if err != nil {
 		return err
 	}
-	return dec.Decode(raw)
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	dec.KnownFields(true)
+	return dec.Decode(dst)
 }

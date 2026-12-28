@@ -4,7 +4,6 @@ go 1.27.3
 
 require (
 	cel.dev/cel-go v0.33.2
-	github.com/go-viper/mapstructure/v2 v2.4.0
 	go.yaml.in/yaml/v3 v3.0.4
 )
 
