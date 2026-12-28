@@ -138,4 +138,4 @@ go run ./cmd/hookhub -config config.yaml
 
 目录结构：`cmd/hookhub`、`internal/{app,model,source,target}`。
 
-设计说明：[docs/draft/v0.5.md](docs/draft/v0.5.md)（历史草案：[v0.4](docs/draft/v0.4.md)、[v0.3](docs/draft/v0.3.md)）。
+设计说明：[docs/design.md](docs/design.md)。

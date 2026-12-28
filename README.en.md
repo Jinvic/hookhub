@@ -138,4 +138,4 @@ go run ./cmd/hookhub -config config.yaml
 
 Layout: `cmd/hookhub`, `internal/{app,model,source,target}`.
 
-Design notes: [docs/draft/v0.5.md](docs/draft/v0.5.md) (earlier drafts: [v0.4](docs/draft/v0.4.md), [v0.3](docs/draft/v0.3.md)).
+Design notes: [docs/design.md](docs/design.md).
