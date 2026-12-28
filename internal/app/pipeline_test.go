@@ -25,31 +25,33 @@ func (f *fakeTarget) Send(_ context.Context, msg *model.Message) error {
 
 var _ target.Target = (*fakeTarget)(nil)
 
-func TestProcessFanOut(t *testing.T) {
-	ft := &fakeTarget{name: "ntfy"}
-	cfg := &Config{
-		Routes: []model.Route{{
-			Name:  "r1",
-			Match: model.Match{Source: "vikunja", Type: "task.reminder.*"},
-			Actions: []model.Action{{
-				Target: "ntfy",
-				Template: model.Template{
-					Title: "{{ .Event.Subject }}",
-					Body:  "hi {{ .Event.Data.task.title }}",
-				},
-			}},
-		}},
-	}
-	whens, err := compileRouteWhens(cfg.Routes)
+func mustCompileRoutes(t *testing.T, routes []model.Route) []compiledRoute {
+	t.Helper()
+	out, err := compileRoutes(routes)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return out
+}
+
+func TestProcessFanOut(t *testing.T) {
+	ft := &fakeTarget{name: "ntfy"}
+	routes := []model.Route{{
+		Name:  "r1",
+		Match: model.Match{Source: "vikunja", Type: "task.reminder.*"},
+		Actions: []model.Action{{
+			Target: "ntfy",
+			Template: model.Template{
+				Title: "{{ .Event.Subject }}",
+				Body:  "hi {{ .Event.Data.task.title }}",
+			},
+		}},
+	}}
 	a := &App{
-		cfg:          cfg,
-		sourceVars:   map[string]map[string]string{},
-		targets:      map[string]target.Target{"ntfy": ft},
-		whenPrograms: whens,
-		log:          slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
+		sourceVars: map[string]map[string]string{},
+		targets:    map[string]target.Target{"ntfy": ft},
+		routes:     mustCompileRoutes(t, routes),
+		log:        slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
 	}
 
 	a.Process(context.Background(), &model.Event{
@@ -70,30 +72,23 @@ func TestProcessFanOut(t *testing.T) {
 
 func TestProcessMatchWhenFilters(t *testing.T) {
 	ft := &fakeTarget{name: "ntfy"}
-	cfg := &Config{
-		Routes: []model.Route{{
-			Name: "r1",
-			Match: model.Match{
-				Source: "vikunja",
-				Type:   "task.reminder.*",
-				When:   `data.project.id == 2`,
-			},
-			Actions: []model.Action{{
-				Target:   "ntfy",
-				Template: model.Template{Body: "x"},
-			}},
+	routes := []model.Route{{
+		Name: "r1",
+		Match: model.Match{
+			Source: "vikunja",
+			Type:   "task.reminder.*",
+			When:   `data.project.id == 2`,
+		},
+		Actions: []model.Action{{
+			Target:   "ntfy",
+			Template: model.Template{Body: "x"},
 		}},
-	}
-	whens, err := compileRouteWhens(cfg.Routes)
-	if err != nil {
-		t.Fatal(err)
-	}
+	}}
 	a := &App{
-		cfg:          cfg,
-		sourceVars:   map[string]map[string]string{},
-		targets:      map[string]target.Target{"ntfy": ft},
-		whenPrograms: whens,
-		log:          slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
+		sourceVars: map[string]map[string]string{},
+		targets:    map[string]target.Target{"ntfy": ft},
+		routes:     mustCompileRoutes(t, routes),
+		log:        slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
 	}
 
 	a.Process(context.Background(), &model.Event{
@@ -120,33 +115,26 @@ func TestProcessMatchWhenFilters(t *testing.T) {
 func TestProcessActionWhenFanOut(t *testing.T) {
 	ntfy := &fakeTarget{name: "ntfy"}
 	astrbot := &fakeTarget{name: "astrbot"}
-	cfg := &Config{
-		Routes: []model.Route{{
-			Name:  "r1",
-			Match: model.Match{Source: "ech0", Type: "comment.created"},
-			Actions: []model.Action{
-				{
-					Target:   "ntfy",
-					When:     `data.payload_raw.Comment.nickname != "bot"`,
-					Template: model.Template{Body: "ntfy"},
-				},
-				{
-					Target:   "astrbot",
-					Template: model.Template{Body: "astrbot"},
-				},
+	routes := []model.Route{{
+		Name:  "r1",
+		Match: model.Match{Source: "ech0", Type: "comment.created"},
+		Actions: []model.Action{
+			{
+				Target:   "ntfy",
+				When:     `data.payload_raw.Comment.nickname != "bot"`,
+				Template: model.Template{Body: "ntfy"},
 			},
-		}},
-	}
-	whens, err := compileRouteWhens(cfg.Routes)
-	if err != nil {
-		t.Fatal(err)
-	}
+			{
+				Target:   "astrbot",
+				Template: model.Template{Body: "astrbot"},
+			},
+		},
+	}}
 	a := &App{
-		cfg:          cfg,
-		sourceVars:   map[string]map[string]string{},
-		targets:      map[string]target.Target{"ntfy": ntfy, "astrbot": astrbot},
-		whenPrograms: whens,
-		log:          slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
+		sourceVars: map[string]map[string]string{},
+		targets:    map[string]target.Target{"ntfy": ntfy, "astrbot": astrbot},
+		routes:     mustCompileRoutes(t, routes),
+		log:        slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
 	}
 
 	a.Process(context.Background(), &model.Event{

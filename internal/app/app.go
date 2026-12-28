@@ -14,19 +14,25 @@ import (
 	"github.com/Jinvic/hookhub/internal/target"
 )
 
-type routePrograms struct {
-	match   cel.Program   // nil if match.when empty
-	actions []cel.Program // parallel to route.Actions; nil = empty when
+type compiledAction struct {
+	action model.Action
+	when   cel.Program // nil if action.when empty
+}
+
+type compiledRoute struct {
+	model.Route
+	when    cel.Program // nil if match.when empty
+	actions []compiledAction
 }
 
 type App struct {
-	cfg          *Config
-	sources      map[string]source.Source
-	sourceVars   map[string]map[string]string // instance name → template Vars
-	targets      map[string]target.Target
-	whenPrograms map[string]routePrograms // route name → compiled when programs
-	log          *slog.Logger
-	server       *http.Server
+	cfg        *Config
+	sources    map[string]source.Source
+	sourceVars map[string]map[string]string // instance name → template Vars
+	targets    map[string]target.Target
+	routes     []compiledRoute
+	log        *slog.Logger
+	server     *http.Server
 }
 
 func New(cfg *Config, log *slog.Logger) (*App, error) {
@@ -56,36 +62,36 @@ func New(cfg *Config, log *slog.Logger) (*App, error) {
 		}
 		sourceVars[s.Name] = vars
 	}
-	whenPrograms, err := compileRouteWhens(cfg.Routes)
+	routes, err := compileRoutes(cfg.Routes)
 	if err != nil {
 		return nil, err
 	}
 	return &App{
-		cfg:          cfg,
-		sources:      sources,
-		sourceVars:   sourceVars,
-		targets:      targets,
-		whenPrograms: whenPrograms,
-		log:          log,
+		cfg:        cfg,
+		sources:    sources,
+		sourceVars: sourceVars,
+		targets:    targets,
+		routes:     routes,
+		log:        log,
 	}, nil
 }
 
-func compileRouteWhens(routes []model.Route) (map[string]routePrograms, error) {
-	out := make(map[string]routePrograms, len(routes))
+func compileRoutes(routes []model.Route) ([]compiledRoute, error) {
+	out := make([]compiledRoute, 0, len(routes))
 	for _, r := range routes {
 		matchPrg, err := model.CompileWhen(r.Match.When)
 		if err != nil {
 			return nil, fmt.Errorf("route %q match.when: %w", r.Name, err)
 		}
-		actionPrgs := make([]cel.Program, len(r.Actions))
+		actions := make([]compiledAction, len(r.Actions))
 		for i, a := range r.Actions {
 			prg, err := model.CompileWhen(a.When)
 			if err != nil {
 				return nil, fmt.Errorf("route %q action[%d] target %q when: %w", r.Name, i, a.Target, err)
 			}
-			actionPrgs[i] = prg
+			actions[i] = compiledAction{action: a, when: prg}
 		}
-		out[r.Name] = routePrograms{match: matchPrg, actions: actionPrgs}
+		out = append(out, compiledRoute{Route: r, when: matchPrg, actions: actions})
 	}
 	return out, nil
 }
@@ -93,7 +99,7 @@ func compileRouteWhens(routes []model.Route) (map[string]routePrograms, error) {
 func (a *App) Run(ctx context.Context) error {
 	a.server = &http.Server{
 		Addr:              a.cfg.Server.Addr,
-		Handler:           a.routes(),
+		Handler:           a.handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

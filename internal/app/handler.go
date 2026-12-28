@@ -26,7 +26,7 @@ func (a *App) bodyLimit() int {
 	return defaultMaxBody
 }
 
-func (a *App) routes() http.Handler {
+func (a *App) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", a.handleHealthz)
 	mux.HandleFunc("GET /readyz", a.handleHealthz)

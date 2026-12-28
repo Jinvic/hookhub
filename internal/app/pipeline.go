@@ -3,8 +3,6 @@ package app
 import (
 	"context"
 
-	"cel.dev/cel-go/cel"
-
 	"github.com/Jinvic/hookhub/internal/model"
 )
 
@@ -17,13 +15,12 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 	}
 
 	matched := 0
-	for _, route := range a.cfg.Routes {
+	for _, route := range a.routes {
 		if !route.Match.Matches(e) {
 			continue
 		}
 
-		rp := a.whenPrograms[route.Name]
-		ok, err := model.EvalWhen(rp.match, e, vars)
+		ok, err := model.EvalWhen(route.when, e, vars)
 		if err != nil {
 			a.log.Warn("match.when eval failed",
 				"event_id", e.ID,
@@ -41,17 +38,13 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 		}
 		matched++
 
-		for i, action := range route.Actions {
-			var when cel.Program
-			if i < len(rp.actions) {
-				when = rp.actions[i]
-			}
-			ok, err := model.EvalWhen(when, e, vars)
+		for _, ca := range route.actions {
+			ok, err := model.EvalWhen(ca.when, e, vars)
 			if err != nil {
 				a.log.Warn("action.when eval failed",
 					"event_id", e.ID,
 					"route", route.Name,
-					"target", action.Target,
+					"target", ca.action.Target,
 					"err", err,
 				)
 				continue
@@ -60,11 +53,11 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 				a.log.Info("action.when skipped",
 					"event_id", e.ID,
 					"route", route.Name,
-					"target", action.Target,
+					"target", ca.action.Target,
 				)
 				continue
 			}
-			a.dispatchAction(ctx, e, route.Name, action)
+			a.dispatchAction(ctx, e, route.Name, ca.action)
 		}
 	}
 
