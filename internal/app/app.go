@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"cel.dev/cel-go/cel"
@@ -32,12 +33,13 @@ type runtimeSource struct {
 }
 
 type App struct {
-	cfg     *Config
-	sources map[string]runtimeSource
-	targets map[string]target.Target
-	routes  []compiledRoute
-	log     *slog.Logger
-	server  *http.Server
+	cfg      *Config
+	sources  map[string]runtimeSource
+	targets  map[string]target.Target
+	routes   []compiledRoute
+	log      *slog.Logger
+	server   *http.Server
+	inflight sync.WaitGroup
 }
 
 func New(cfg *Config, log *slog.Logger) (*App, error) {
@@ -118,11 +120,14 @@ func (a *App) Run(ctx context.Context) error {
 	case <-ctx.Done():
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		if err := a.server.Shutdown(shutdownCtx); err != nil {
+		err := a.server.Shutdown(shutdownCtx)
+		a.inflight.Wait()
+		if err != nil {
 			return fmt.Errorf("shutdown: %w", err)
 		}
 		return <-errCh
 	case err := <-errCh:
+		a.inflight.Wait()
 		return err
 	}
 }

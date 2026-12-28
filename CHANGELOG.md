@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 同一 route 允许重复 action target
 - 启动时编译全部 action 模板；非法模板拒绝启动
 - 启动校验收紧：至少一条 route；顶层未知字段失败
+- 进程退出时等待进行中的异步投递结束
 
 ---
 
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A route may send to the same action target more than once
 - Action templates are compiled at startup; invalid templates refuse to start
 - Stricter startup checks: at least one route is required; unknown top-level fields fail
+- Shutdown waits for in-flight async deliveries to finish
 
 ## [1.1.1] - 2026-11-20
 

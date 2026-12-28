@@ -190,10 +190,12 @@ func (a *App) handleHook(w http.ResponseWriter, r *http.Request) {
 		f.Flush()
 	}
 
+	a.inflight.Add(1)
 	go a.processAsync(event)
 }
 
 func (a *App) processAsync(event *model.Event) {
+	defer a.inflight.Done()
 	ctx, cancel := context.WithTimeout(context.Background(), processTimeout)
 	defer cancel()
 	a.Process(ctx, event)

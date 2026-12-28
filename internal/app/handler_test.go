@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Jinvic/hookhub/internal/model"
 	"github.com/Jinvic/hookhub/internal/source"
@@ -101,6 +102,65 @@ func TestHandleHookDebugDoesNotForward(t *testing.T) {
 	}
 	if len(ft.msgs) != 0 {
 		t.Fatalf("debug forwarded %d messages", len(ft.msgs))
+	}
+}
+
+type blockTarget struct {
+	started chan struct{}
+	release chan struct{}
+}
+
+func (b *blockTarget) Driver() string { return "dst" }
+
+func (b *blockTarget) Send(context.Context, *model.Message) error {
+	close(b.started)
+	<-b.release
+	return nil
+}
+
+func TestHandleHookInflightWait(t *testing.T) {
+	bt := &blockTarget{started: make(chan struct{}), release: make(chan struct{})}
+	a := testHookApp(&stubSource{ev: &model.Event{ID: "e1", Type: "comment.created"}}, bt)
+	a.targets["dst"] = bt
+	a.routes = mustCompileRoutes(t, []model.Route{{
+		Name:  "r1",
+		Match: model.Match{Source: "src"},
+		Actions: []model.Action{{
+			Target:   "dst",
+			Template: model.Template{Body: "x"},
+		}},
+	}})
+
+	req := httptest.NewRequest(http.MethodPost, "/hook/src", strings.NewReader(`{}`))
+	req.SetPathValue("name", "src")
+	rr := httptest.NewRecorder()
+	a.handleHook(rr, req)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d", rr.Code)
+	}
+
+	select {
+	case <-bt.started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("send did not start")
+	}
+
+	done := make(chan struct{})
+	go func() {
+		a.inflight.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		t.Fatal("wait returned before send finished")
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	close(bt.release)
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("wait did not return after send finished")
 	}
 }
 
