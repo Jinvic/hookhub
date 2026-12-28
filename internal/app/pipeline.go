@@ -9,9 +9,9 @@ import (
 // Process matches routes for e, renders templates, and sends to targets.
 // Failures on a single action are logged and do not stop other actions.
 func (a *App) Process(ctx context.Context, e *model.Event) {
-	vars := a.sourceVars[e.Source]
-	if vars == nil {
-		vars = map[string]string{}
+	vars := map[string]string{}
+	if rs, ok := a.sources[e.Source]; ok && rs.vars != nil {
+		vars = rs.vars
 	}
 
 	matched := 0
@@ -57,7 +57,7 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 				)
 				continue
 			}
-			a.dispatchAction(ctx, e, route.Name, ca.action)
+			a.dispatchAction(ctx, e, route.Name, ca.action, vars)
 		}
 	}
 
@@ -70,10 +70,10 @@ func (a *App) Process(ctx context.Context, e *model.Event) {
 	}
 }
 
-func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName string, action model.Action) {
+func (a *App) dispatchAction(ctx context.Context, e *model.Event, routeName string, action model.Action, vars map[string]string) {
 	msg, err := action.Template.Render(model.RenderContext{
 		Event: e,
-		Vars:  a.sourceVars[e.Source],
+		Vars:  vars,
 	})
 	if err != nil {
 		a.log.Error("render failed",

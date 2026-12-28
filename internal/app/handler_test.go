@@ -42,7 +42,7 @@ var _ source.Source = (*stubSource)(nil)
 func testHookApp(src source.Source, tgt target.Target) *App {
 	return &App{
 		cfg:     &Config{Server: ServerConfig{maxBodyBytes: defaultMaxBody}},
-		sources: map[string]source.Source{"src": src},
+		sources: map[string]runtimeSource{"src": {src: src}},
 		targets: map[string]target.Target{"dst": tgt},
 		log:     slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
 	}

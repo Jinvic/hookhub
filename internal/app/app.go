@@ -25,14 +25,18 @@ type compiledRoute struct {
 	actions []compiledAction
 }
 
+type runtimeSource struct {
+	src  source.Source
+	vars map[string]string
+}
+
 type App struct {
-	cfg        *Config
-	sources    map[string]source.Source
-	sourceVars map[string]map[string]string // instance name → template Vars
-	targets    map[string]target.Target
-	routes     []compiledRoute
-	log        *slog.Logger
-	server     *http.Server
+	cfg     *Config
+	sources map[string]runtimeSource
+	targets map[string]target.Target
+	routes  []compiledRoute
+	log     *slog.Logger
+	server  *http.Server
 }
 
 func New(cfg *Config, log *slog.Logger) (*App, error) {
@@ -54,25 +58,16 @@ func New(cfg *Config, log *slog.Logger) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	sourceVars := make(map[string]map[string]string, len(cfg.Sources))
-	for _, s := range cfg.Sources {
-		vars := s.Vars
-		if vars == nil {
-			vars = map[string]string{}
-		}
-		sourceVars[s.Name] = vars
-	}
 	routes, err := compileRoutes(cfg.Routes)
 	if err != nil {
 		return nil, err
 	}
 	return &App{
-		cfg:        cfg,
-		sources:    sources,
-		sourceVars: sourceVars,
-		targets:    targets,
-		routes:     routes,
-		log:        log,
+		cfg:     cfg,
+		sources: sources,
+		targets: targets,
+		routes:  routes,
+		log:     log,
 	}, nil
 }
 

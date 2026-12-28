@@ -48,10 +48,9 @@ func TestProcessFanOut(t *testing.T) {
 		}},
 	}}
 	a := &App{
-		sourceVars: map[string]map[string]string{},
-		targets:    map[string]target.Target{"ntfy": ft},
-		routes:     mustCompileRoutes(t, routes),
-		log:        slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
+		targets: map[string]target.Target{"ntfy": ft},
+		routes:  mustCompileRoutes(t, routes),
+		log:     slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
 	}
 
 	a.Process(context.Background(), &model.Event{
@@ -85,10 +84,9 @@ func TestProcessMatchWhenFilters(t *testing.T) {
 		}},
 	}}
 	a := &App{
-		sourceVars: map[string]map[string]string{},
-		targets:    map[string]target.Target{"ntfy": ft},
-		routes:     mustCompileRoutes(t, routes),
-		log:        slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
+		targets: map[string]target.Target{"ntfy": ft},
+		routes:  mustCompileRoutes(t, routes),
+		log:     slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
 	}
 
 	a.Process(context.Background(), &model.Event{
@@ -131,10 +129,9 @@ func TestProcessActionWhenFanOut(t *testing.T) {
 		},
 	}}
 	a := &App{
-		sourceVars: map[string]map[string]string{},
-		targets:    map[string]target.Target{"ntfy": ntfy, "astrbot": astrbot},
-		routes:     mustCompileRoutes(t, routes),
-		log:        slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
+		targets: map[string]target.Target{"ntfy": ntfy, "astrbot": astrbot},
+		routes:  mustCompileRoutes(t, routes),
+		log:     slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
 	}
 
 	a.Process(context.Background(), &model.Event{

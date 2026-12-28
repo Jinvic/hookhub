@@ -16,8 +16,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-func buildSources(cfgs []SourceConfig) (map[string]source.Source, error) {
-	out := make(map[string]source.Source, len(cfgs))
+func buildSources(cfgs []SourceConfig) (map[string]runtimeSource, error) {
+	out := make(map[string]runtimeSource, len(cfgs))
 	for _, c := range cfgs {
 		s, err := newSource(c)
 		if err != nil {
@@ -26,7 +26,11 @@ func buildSources(cfgs []SourceConfig) (map[string]source.Source, error) {
 		if s.Driver() != c.Driver {
 			return nil, fmt.Errorf("source %q: driver mismatch: impl %q != config %q", c.Name, s.Driver(), c.Driver)
 		}
-		out[c.Name] = s
+		vars := c.Vars
+		if vars == nil {
+			vars = map[string]string{}
+		}
+		out[c.Name] = runtimeSource{src: s, vars: vars}
 	}
 	return out, nil
 }

@@ -127,12 +127,13 @@ func (a *App) handleTestTarget(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) handleHook(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	src, ok := a.sources[name]
+	rs, ok := a.sources[name]
 	if !ok {
 		a.log.Warn("unknown source", "source", name, "status", http.StatusNotFound)
 		http.Error(w, "unknown source", http.StatusNotFound)
 		return
 	}
+	src := rs.src
 
 	limit := a.bodyLimit()
 	body, err := io.ReadAll(io.LimitReader(r.Body, int64(limit)+1))
